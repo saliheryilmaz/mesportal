@@ -1099,8 +1099,11 @@ class SiparisGonderView(AbonelikGerekli, View):
         # ── Sipariş bildirimi mail gönder ────────────────────────────────────
         try:
             _siparis_maili_gonder(siparis)
+            print(f"[SiparisGonder] Mail gönderildi — siparis #{siparis.pk}")
         except Exception as e:
+            import traceback
             print(f"[SiparisGonder] Mail gönderilemedi: {e}")
+            print(traceback.format_exc())
 
         return redirect("siparis_tesekkur", siparis_id=siparis.pk)
 
