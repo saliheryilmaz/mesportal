@@ -734,7 +734,7 @@ class UyelikTalepView(View):
             "demo":   "Demo",
         }.get(plan, plan)
 
-        konu = f"[MesBul] Yeni Üyelik Talebi — {ad_soyad} ({plan_label})"
+        konu = f"[Mes Portal] Yeni Üyelik Talebi — {ad_soyad} ({plan_label})"
         icerik = (
             f"Yeni üyelik talebi geldi:\n\n"
             f"Ad Soyad : {ad_soyad}\n"

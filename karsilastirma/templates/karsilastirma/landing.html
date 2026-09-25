@@ -13,376 +13,415 @@
 
 body {
   font-family: 'Inter', sans-serif;
-  background: #0F172A;
-  color: #F1F5F9;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-}
-
-/* ── LAYOUT ── */
-.landing {
-  display: flex;
-  min-height: 100vh;
-  width: 100%;
-}
-
-/* ── SOL: MEDYA ── */
-.media-panel {
-  flex: 1;
+  align-items: center;
+  justify-content: center;
   position: relative;
   overflow: hidden;
-  background: #000;
+  -webkit-font-smoothing: antialiased;
 }
 
-.media-panel video,
-.media-panel .media-img {
-  position: absolute;
+/* ── TAM EKRAN ARKA PLAN ── */
+.bg {
+  position: fixed;
   inset: 0;
+  z-index: 0;
+}
+.bg img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  z-index: 1;
+  object-position: center;
 }
-
-/* Üstüne gradient overlay */
-.media-overlay {
+.bg-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to right,
-    rgba(15,23,42,.15) 0%,
-    rgba(15,23,42,.05) 60%,
-    rgba(15,23,42,.6) 100%
-  );
-  z-index: 2;
+  background: rgba(5, 8, 18, 0.52);
 }
 
-/* Logo + slogan sol altta */
-.media-brand {
-  position: absolute;
-  bottom: 2.5rem;
-  left: 2.5rem;
-  z-index: 3;
+/* ── KART ── */
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  margin: 1rem;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 22px;
+  padding: 2.5rem 2.25rem 2rem;
+  box-shadow: 0 16px 56px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255,255,255,.14) inset;
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
 }
-.media-brand-logo {
+
+/* ── LOGO ── */
+.logo-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: 1.75rem;
+}
+.logo-wrap {
+  width: 68px;
+  height: 68px;
+  background: #fff;
+  border-radius: 16px;
   display: flex;
   align-items: center;
-  gap: .875rem;
-  margin-bottom: .75rem;
+  justify-content: center;
+  box-shadow: 0 4px 18px rgba(0,0,0,.3);
+  margin-bottom: .25rem;
+  overflow: hidden;
 }
-.media-brand-logo img {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0,0,0,.5);
+.logo-wrap img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
 }
-.media-brand-name {
-  font-size: 1.75rem;
+.logo-name {
+  font-size: 1.5rem;
   font-weight: 800;
   color: #fff;
   letter-spacing: -.03em;
-  text-shadow: 0 2px 8px rgba(0,0,0,.4);
 }
-.media-brand-slogan {
+.logo-tag {
+  font-size: .6875rem;
+  font-weight: 600;
+  color: rgba(255,255,255,.55);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.logo-sub {
   font-size: .9375rem;
-  color: rgba(255,255,255,.75);
-  font-weight: 500;
-  text-shadow: 0 1px 4px rgba(0,0,0,.4);
-}
-
-/* ── SAĞ: GİRİŞ PANELİ ── */
-.auth-panel {
-  width: 440px;
-  min-width: 440px;
-  background: #fff;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 3rem 2.5rem;
-  position: relative;
-  overflow-y: auto;
-}
-
-.auth-logo {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  margin-bottom: 2rem;
-}
-.auth-logo img {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-}
-.auth-logo-name {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #0F172A;
-  letter-spacing: -.03em;
-}
-
-.auth-title {
-  font-size: 1.625rem;
-  font-weight: 800;
-  color: #0F172A;
-  letter-spacing: -.03em;
-  margin-bottom: .375rem;
-}
-.auth-sub {
-  font-size: .9375rem;
-  color: #64748B;
-  margin-bottom: 2rem;
+  color: rgba(255,255,255,.8);
   font-weight: 400;
+  margin-top: .35rem;
 }
 
-/* Hata mesajı */
-.auth-error {
+/* ── HATA ── */
+.error-box {
   display: flex;
   align-items: center;
   gap: .5rem;
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  border-radius: 8px;
+  background: rgba(239,68,68,.18);
+  border: 1px solid rgba(239,68,68,.35);
+  border-radius: 9px;
   padding: .75rem 1rem;
-  color: #EF4444;
+  color: #FCA5A5;
   font-size: .875rem;
   font-weight: 500;
   margin-bottom: 1.25rem;
 }
 
-/* Form alanları */
-.auth-field {
-  margin-bottom: 1.125rem;
-}
-.auth-label {
+/* ── FORM ── */
+.field { margin-bottom: 1.1rem; }
+.field-label {
   display: block;
   font-size: .6875rem;
   font-weight: 700;
-  color: #475569;
+  color: rgba(255,255,255,.65);
   text-transform: uppercase;
   letter-spacing: .1em;
-  margin-bottom: .4rem;
+  margin-bottom: .45rem;
 }
-.auth-input-wrap {
-  position: relative;
-}
-.auth-input-icon {
+.input-wrap { position: relative; }
+.input-icon {
   position: absolute;
-  left: .875rem;
+  left: .9rem;
   top: 50%;
   transform: translateY(-50%);
-  color: #94A3B8;
-  font-size: .9375rem;
+  color: #9CA3AF;
+  font-size: .875rem;
   pointer-events: none;
+  z-index: 1;
 }
-.auth-input {
+.field-input {
   width: 100%;
-  background: #F8FAFC;
-  border: 1.5px solid #E2E8F0;
-  border-radius: 8px;
-  padding: .75rem .875rem .75rem 2.5rem;
-  color: #0F172A;
+  background: rgba(240, 244, 255, 0.88);
+  border: 1.5px solid rgba(255,255,255,.45);
+  border-radius: 10px;
+  padding: .875rem .875rem .875rem 2.6rem;
+  color: #1E293B;
   font-family: 'Inter', sans-serif;
   font-size: .9375rem;
   font-weight: 500;
   outline: none;
-  transition: border-color .2s, box-shadow .2s;
+  transition: border-color .2s, box-shadow .2s, background .2s;
 }
-.auth-input:focus {
+.field-input:focus {
   border-color: #E85D26;
-  box-shadow: 0 0 0 3px rgba(232,93,38,.12);
-  background: #fff;
+  box-shadow: 0 0 0 3px rgba(232,93,38,.22);
+  background: rgba(255,255,255,.97);
 }
-.auth-input::placeholder { color: #CBD5E1; font-weight: 400; }
+.field-input::placeholder { color: #94A3B8; font-weight: 400; }
 
-.auth-toggle-pw {
+.toggle-pw {
   position: absolute;
-  right: .875rem;
+  right: .9rem;
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
   cursor: pointer;
-  color: #94A3B8;
-  font-size: .9375rem;
+  color: #64748B;
+  font-size: .875rem;
   padding: 0;
   line-height: 1;
   transition: color .2s;
 }
-.auth-toggle-pw:hover { color: #475569; }
+.toggle-pw:hover { color: #334155; }
 
-/* Giriş butonu */
-.auth-btn {
+/* ── GİRİŞ BUTONU ── */
+.btn-primary {
   width: 100%;
   background: #E85D26;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: .9375rem;
   color: #fff;
   font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: background .2s, transform .1s, box-shadow .2s;
+  margin-top: .5rem;
+  box-shadow: 0 4px 18px rgba(232,93,38,.42);
+}
+.btn-primary:hover {
+  background: #C94D1A;
+  box-shadow: 0 4px 24px rgba(232,93,38,.52);
+}
+.btn-primary:active { transform: translateY(1px); }
+
+/* ── AYRAÇ ── */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: 1.25rem 0;
+  color: rgba(255,255,255,.4);
+  font-size: .8125rem;
+  font-weight: 500;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,.18);
+}
+
+/* ── ÜYELİK OUTLINE BUTON ── */
+.btn-outline {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-family: 'Inter', sans-serif;
   font-size: .9375rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  cursor: pointer;
-  transition: background .2s, transform .1s;
-  margin-top: .25rem;
+  color: #E85D26;
+  text-decoration: none;
+  padding: .8125rem;
+  border-radius: 10px;
+  border: 1.5px solid rgba(232,93,38,.55);
+  background: rgba(232,93,38,.07);
+  transition: background .2s, border-color .2s;
+  letter-spacing: .02em;
 }
-.auth-btn:hover { background: #C94D1A; }
-.auth-btn:active { transform: translateY(1px); }
+.btn-outline:hover {
+  background: rgba(232,93,38,.15);
+  border-color: rgba(232,93,38,.75);
+}
 
-/* İletişim kutusu */
-.auth-contact {
-  margin-top: 1.75rem;
+/* ── DEMO KUTUSU ── */
+.demo-box {
+  margin-top: 1.1rem;
+  background: rgba(232,93,38,.10);
+  border: 1px solid rgba(232,93,38,.25);
+  border-radius: 10px;
+  padding: .875rem 1.1rem;
+  text-align: center;
 }
-.auth-contact-box {
+.demo-badge {
+  display: inline-block;
+  font-size: .625rem;
+  font-weight: 800;
+  color: #E85D26;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: .45rem;
+}
+.demo-info {
+  font-size: .8125rem;
+  color: rgba(255,255,255,.75);
+  font-weight: 400;
+  line-height: 1.7;
+}
+.demo-info strong {
+  color: #E85D26;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  background: rgba(232,93,38,.12);
+  padding: .05rem .35rem;
+  border-radius: 4px;
+}
+
+/* ── KART FOOTER ── */
+.card-footer {
+  text-align: center;
+  margin-top: 1.25rem;
+  font-size: .8125rem;
+  color: rgba(255,255,255,.45);
+}
+.card-footer a {
+  color: rgba(255,255,255,.75);
+  text-decoration: none;
+  font-weight: 600;
+  transition: color .2s;
+}
+.card-footer a:hover { color: #E85D26; }
+
+/* ── ERİŞİM TALEP KUTUSU ── */
+.contact-box {
   display: flex;
   align-items: flex-start;
   gap: .875rem;
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  border-radius: 10px;
+  margin-top: 1.25rem;
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 12px;
   padding: 1rem 1.125rem;
 }
-.auth-contact-icon {
-  font-size: 1.375rem;
+.contact-icon {
+  font-size: 1.25rem;
   flex-shrink: 0;
   margin-top: .1rem;
 }
-.auth-contact-title {
+.contact-title {
   font-size: .875rem;
   font-weight: 700;
-  color: #0F172A;
+  color: rgba(255,255,255,.9);
   margin-bottom: .2rem;
 }
-.auth-contact-desc {
-  font-size: .8125rem;
-  color: #64748B;
+.contact-desc {
+  font-size: .8rem;
+  color: rgba(255,255,255,.55);
   line-height: 1.5;
   margin-bottom: .375rem;
 }
-.auth-contact-mail {
+.contact-mail {
   font-size: .875rem;
   font-weight: 700;
   color: #E85D26;
   text-decoration: none;
+  transition: opacity .2s;
 }
-.auth-contact-mail:hover { text-decoration: underline; }
+.contact-mail:hover { opacity: .8; }
+
+/* ── SAYFA FOOTER ── */
+.page-footer {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  font-size: .75rem;
+  color: rgba(255,255,255,.28);
+  padding: 1.25rem 1rem .75rem;
+}
 
 /* ── MOBİL ── */
-@media (max-width: 768px) {
-  .landing { flex-direction: column; overflow: auto; }
-  body { overflow: auto; }
-  .media-panel {
-    min-height: 45vh;
-    flex: none;
-  }
-  .media-brand { bottom: 1.5rem; left: 1.5rem; }
-  .media-brand-name { font-size: 1.25rem; }
-  .auth-panel {
-    width: 100%;
-    min-width: 0;
-    padding: 2rem 1.5rem;
-    justify-content: flex-start;
-  }
+@media (max-width: 480px) {
+  .card { padding: 2rem 1.25rem 1.5rem; border-radius: 18px; }
+  .logo-name { font-size: 1.3rem; }
 }
 </style>
 </head>
 <body>
 
-<div class="landing">
+<!-- Tam ekran arka plan -->
+<div class="bg">
+  <img src="{% static 'karsilastirma/meslassanal.png' %}" alt="Mes Portal">
+  <div class="bg-overlay"></div>
+</div>
 
-  <!-- ── SOL: MEDYA PANELİ ── -->
-  <div class="media-panel" id="media-panel">
+<!-- Giriş kartı -->
+<div class="card">
 
-    <!-- Görsel -->
-    <img class="media-img"
-      src="{% static 'karsilastirma/mesbulx.png' %}"
-      alt="Mes Portal"
-      style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1">
-
-    <div class="media-overlay"></div>
-
-    <!-- Marka -->
-    <div class="media-brand">
-      <div class="media-brand-logo">
-        <img src="{% static 'karsilastirma/mesb2b.png' %}" alt="Mes Portal">
-        <span class="media-brand-name">Mes Portal</span>
-      </div>
-      
-    </div>
-
-  </div>
-
-  <!-- ── SAĞ: GİRİŞ PANELİ ── -->
-  <div class="auth-panel">
-
-    <div class="auth-logo">
+  <!-- Logo -->
+  <div class="logo-row">
+    <div class="logo-wrap">
       <img src="{% static 'karsilastirma/mesb2b.png' %}" alt="Mes Portal">
-      <span class="auth-logo-name">Mes Portal</span>
     </div>
-
-    <h1 class="auth-title">Bayii Girişi</h1>
-    <p class="auth-sub">Sıfır araç bayilerine özel lastik fiyat platformu</p>
-
-    {% if login_hata %}
-    <div class="auth-error">
-      <span>⚠️</span>
-      {% if login_hata == "oturum" %}
-        <span>Hesabınız başka bir cihazdan açıldı. Tekrar giriş yapın.</span>
-      {% else %}
-        <span>Kullanıcı adı veya şifre hatalı.</span>
-      {% endif %}
-    </div>
-    {% endif %}
-
-    <form method="POST" action="{% url 'giris' %}">
-      {% csrf_token %}
-      <input type="hidden" name="next" value="/">
-
-      <div class="auth-field">
-        <label class="auth-label">Kullanıcı Adı</label>
-        <div class="auth-input-wrap">
-          <span class="auth-input-icon">👤</span>
-          <input type="text" name="kullanici_adi" class="auth-input"
-            placeholder="kullanici_adi"
-            autocomplete="username"
-            value="{{ login_u }}"
-            required>
-        </div>
-      </div>
-
-      <div class="auth-field">
-        <label class="auth-label">Şifre</label>
-        <div class="auth-input-wrap">
-          <span class="auth-input-icon">🔒</span>
-          <input type="password" name="sifre" id="sifre-input" class="auth-input"
-            placeholder="••••••••"
-            autocomplete="current-password"
-            required>
-          <button type="button" class="auth-toggle-pw" onclick="toggleSifre()">
-            <span id="goz-ikon">👁️</span>
-          </button>
-        </div>
-      </div>
-
-      <button type="submit" class="auth-btn">Giriş Yap →</button>
-    </form>
-
-    <div class="auth-contact">
-      <div class="auth-contact-box">
-        <div class="auth-contact-icon">✉️</div>
-        <div>
-          <div class="auth-contact-title">Erişim Talep Edin</div>
-          <div class="auth-contact-desc">Sisteme dahil olmak için bizimle iletişime geçin.</div>
-          <a href="mailto:info@meslas.com" class="auth-contact-mail">info@meslas.com</a>
-        </div>
-      </div>
-    </div>
-
+    <span class="logo-name">Mes Portal</span>
+    <span class="logo-tag">Meslas B2B</span>
+    <span class="logo-sub">Hesabınıza giriş yapın</span>
   </div>
+
+  <!-- Hata -->
+  {% if login_hata %}
+  <div class="error-box">
+    <span>⚠️</span>
+    {% if login_hata == "oturum" %}
+      <span>Hesabınız başka bir cihazdan açıldı. Tekrar giriş yapın.</span>
+    {% else %}
+      <span>Kullanıcı adı veya şifre hatalı.</span>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Form -->
+  <form method="POST" action="{% url 'giris' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="/">
+
+    <div class="field">
+      <label class="field-label">Kullanıcı Adı</label>
+      <div class="input-wrap">
+        <span class="input-icon">👤</span>
+        <input type="text" name="kullanici_adi" class="field-input"
+          placeholder="kullanici_adi"
+          autocomplete="username"
+          value="{{ login_u }}"
+          autofocus required>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Şifre</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔒</span>
+        <input type="password" name="sifre" id="sifre-input" class="field-input"
+          placeholder="••••••••"
+          autocomplete="current-password"
+          required>
+        <button type="button" class="toggle-pw" onclick="toggleSifre()" title="Şifreyi göster/gizle">
+          <span id="goz-ikon">👁️</span>
+        </button>
+      </div>
+    </div>
+
+    <button type="submit" class="btn-primary">Giriş Yap</button>
+  </form>
+
+  <!-- Erişim Talep Edin -->
+  <div class="contact-box">
+    <div class="contact-icon">✉️</div>
+    <div class="contact-body">
+      <div class="contact-title">Erişim Talep Edin</div>
+      <div class="contact-desc">Sisteme dahil olmak için bizimle iletişime geçin.</div>
+      <a href="mailto:info@meslas.com" class="contact-mail">info@meslas.com</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- Sayfa footer -->
+<div class="page-footer">
+  © 2026 Mes Portal. Tüm hakları saklıdır.
 </div>
 
 <script>
@@ -397,8 +436,6 @@ function toggleSifre() {
     ikon.textContent = '👁️';
   }
 }
-
-
 </script>
 
 </body>

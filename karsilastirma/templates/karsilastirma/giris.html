@@ -7,330 +7,415 @@
 {% load static %}
 <link rel="icon" type="image/png" href="{% static 'karsilastirma/mesb2b.png' %}">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-  :root {
-    --navy:       #0F172A;
-    --slate-50:   #F8FAFC;
-    --slate-100:  #F1F5F9;
-    --slate-200:  #E2E8F0;
-    --slate-300:  #CBD5E1;
-    --slate-400:  #94A3B8;
-    --slate-600:  #475569;
-    --slate-700:  #334155;
-    --slate-900:  #0F172A;
-    --white:      #FFFFFF;
-    --orange:     #E85D26;
-    --orange-dark:#C94D1A;
-    --red:        #EF4444;
-  }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
 
-  body {
-    background: var(--slate-50);
-    color: var(--slate-900);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem 1rem;
-  }
+/* ── ARKA PLAN ── */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+.bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.bg-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 8, 18, 0.52);
+}
 
-  .wrapper { width: 100%; max-width: 420px; }
+/* ── KART ── */
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  margin: 1rem;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 22px;
+  padding: 2.5rem 2.25rem 2rem;
+  box-shadow: 0 16px 56px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255,255,255,.14) inset;
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+}
 
-  /* Logo */
-  .logo-area {
-    text-align: center;
-    margin-bottom: 2rem;
-  }
-  .logo-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.875rem;
-    background: rgba(20, 20, 24, 0.97);
-    border: 1px solid rgba(255,255,255,.1);
-    border-radius: 16px;
-    padding: 0.875rem 1.5rem 0.875rem 0.875rem;
-    margin-bottom: 1.25rem;
-    box-shadow: 0 4px 24px rgba(15,23,42,.25), 0 1px 0 rgba(255,255,255,.06);
-    backdrop-filter: blur(8px);
-  }
-  .logo-img-badge {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    object-fit: cover;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 4px 12px rgba(0,0,0,.4);
-    flex-shrink: 0;
-  }
-  .logo-label-badge {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    text-align: left;
-  }
-  .logo-text {
-    color: #F1F5F9;
-    font-size: 1.25rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
-  .logo-sub-small {
-    color: #64748B;
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-  .logo-subtitle {
-    font-size: 0.875rem;
-    color: var(--slate-600);
-    font-weight: 400;
-  }
+/* ── LOGO ── */
+.logo-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: 1.75rem;
+}
+.logo-wrap {
+  width: 68px;
+  height: 68px;
+  background: #fff;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 18px rgba(0,0,0,.3);
+  margin-bottom: .25rem;
+  overflow: hidden;
+}
+.logo-wrap img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+.logo-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -.03em;
+}
+.logo-tag {
+  font-size: .6875rem;
+  font-weight: 600;
+  color: rgba(255,255,255,.55);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.logo-sub {
+  font-size: .9375rem;
+  color: rgba(255,255,255,.8);
+  font-weight: 400;
+  margin-top: .35rem;
+}
 
-  /* Card */
-  .card {
-    background: var(--white);
-    border: 1px solid var(--slate-200);
-    border-radius: 8px;
-    padding: 2.5rem 2rem;
-    box-shadow: 0 1px 3px rgba(15,23,42,.08);
-  }
+/* ── HATA ── */
+.error-box {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  background: rgba(239,68,68,.18);
+  border: 1px solid rgba(239,68,68,.35);
+  border-radius: 9px;
+  padding: .75rem 1rem;
+  color: #FCA5A5;
+  font-size: .875rem;
+  font-weight: 500;
+  margin-bottom: 1.25rem;
+}
 
-  .card-title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: var(--slate-900);
-    margin-bottom: 1.75rem;
-    letter-spacing: -0.02em;
-  }
+/* ── FORM ── */
+.field { margin-bottom: 1.1rem; }
+.field-label {
+  display: block;
+  font-size: .6875rem;
+  font-weight: 700;
+  color: rgba(255,255,255,.65);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  margin-bottom: .45rem;
+}
+.input-wrap { position: relative; }
+.input-icon {
+  position: absolute;
+  left: .9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9CA3AF;
+  font-size: .875rem;
+  pointer-events: none;
+  z-index: 1;
+}
+.field-input {
+  width: 100%;
+  background: rgba(240, 244, 255, 0.88);
+  border: 1.5px solid rgba(255,255,255,.45);
+  border-radius: 10px;
+  padding: .875rem .875rem .875rem 2.6rem;
+  color: #1E293B;
+  font-family: 'Inter', sans-serif;
+  font-size: .9375rem;
+  font-weight: 500;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.field-input:focus {
+  border-color: #E85D26;
+  box-shadow: 0 0 0 3px rgba(232,93,38,.22);
+  background: rgba(255,255,255,.97);
+}
+.field-input::placeholder { color: #94A3B8; font-weight: 400; }
 
-  /* Error */
-  .error {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: #FEF2F2;
-    border: 1px solid #FECACA;
-    border-radius: 6px;
-    padding: 0.875rem 1rem;
-    color: var(--red);
-    font-size: 0.875rem;
-    font-weight: 500;
-    margin-bottom: 1.5rem;
-  }
+.toggle-pw {
+  position: absolute;
+  right: .9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #64748B;
+  font-size: .875rem;
+  padding: 0;
+  line-height: 1;
+  transition: color .2s;
+}
+.toggle-pw:hover { color: #334155; }
 
-  /* Form */
-  .field {
-    margin-bottom: 1.5rem;
-  }
-  .field-label {
-    display: block;
-    font-size: 0.625rem;
-    font-weight: 600;
-    color: var(--slate-600);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 0.5rem;
-  }
-  .input-wrap {
-    position: relative;
-  }
-  .input-icon {
-    position: absolute;
-    left: 0.875rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--slate-400);
-    font-size: 0.875rem;
-    pointer-events: none;
-  }
-  .field-input {
-    width: 100%;
-    background: var(--white);
-    border: 1px solid var(--slate-200);
-    border-radius: 6px;
-    padding: 0.75rem 0.875rem 0.75rem 2.5rem;
-    color: var(--slate-900);
-    font-family: 'Inter', sans-serif;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    outline: none;
-    transition: border-color .2s, box-shadow .2s;
-  }
-  .field-input:focus {
-    border-color: var(--orange);
-    box-shadow: 0 0 0 3px rgba(232,93,38,.1);
-  }
-  .field-input::placeholder {
-    color: var(--slate-400);
-    font-weight: 400;
-  }
+/* ── GİRİŞ BUTONU ── */
+.btn-primary {
+  width: 100%;
+  background: #E85D26;
+  border: none;
+  border-radius: 10px;
+  padding: .9375rem;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: background .2s, transform .1s, box-shadow .2s;
+  margin-top: .5rem;
+  box-shadow: 0 4px 18px rgba(232,93,38,.42);
+}
+.btn-primary:hover {
+  background: #C94D1A;
+  box-shadow: 0 4px 24px rgba(232,93,38,.52);
+}
+.btn-primary:active { transform: translateY(1px); }
 
-  /* Toggle password */
-  .toggle-password {
-    position: absolute;
-    right: 0.875rem;
-    top: 50%;
-    transform: translateY(-50%);
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--slate-400);
-    font-size: 0.875rem;
-    padding: 0;
-    line-height: 1;
-    transition: color .2s;
-  }
-  .toggle-password:hover {
-    color: var(--slate-600);
-  }
+/* ── AYRAÇ ── */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: 1.25rem 0;
+  color: rgba(255,255,255,.4);
+  font-size: .8125rem;
+  font-weight: 500;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,.18);
+}
 
-  /* Button */
-  .btn-primary {
-    width: 100%;
-    background: var(--orange);
-    border: none;
-    border-radius: 6px;
-    padding: 0.875rem 1.5rem;
-    color: var(--white);
-    font-family: 'Inter', sans-serif;
-    font-size: 0.875rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    transition: background .2s, transform .1s;
-    margin-top: 0.5rem;
-  }
-  .btn-primary:hover {
-    background: var(--orange-dark);
-  }
-  .btn-primary:active {
-    transform: translateY(1px);
-  }
+/* ── ÜYELİK OUTLINE BUTON ── */
+.btn-outline {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-family: 'Inter', sans-serif;
+  font-size: .9375rem;
+  font-weight: 700;
+  color: #E85D26;
+  text-decoration: none;
+  padding: .8125rem;
+  border-radius: 10px;
+  border: 1.5px solid rgba(232,93,38,.55);
+  background: rgba(232,93,38,.07);
+  transition: background .2s, border-color .2s;
+  letter-spacing: .02em;
+}
+.btn-outline:hover {
+  background: rgba(232,93,38,.15);
+  border-color: rgba(232,93,38,.75);
+}
 
-  /* Footer */
-  .footer-note {
-    text-align: center;
-    margin-top: 1.5rem;
-    font-size: 0.8125rem;
-    color: var(--slate-600);
-  }
-  .security-note {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-top: 2rem;
-    font-size: 0.75rem;
-    color: var(--slate-400);
-    font-weight: 500;
-  }
+/* ── DEMO KUTUSU ── */
+.demo-box {
+  margin-top: 1.1rem;
+  background: rgba(232,93,38,.10);
+  border: 1px solid rgba(232,93,38,.25);
+  border-radius: 10px;
+  padding: .875rem 1.1rem;
+  text-align: center;
+}
+.demo-badge {
+  display: inline-block;
+  font-size: .625rem;
+  font-weight: 800;
+  color: #E85D26;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: .45rem;
+}
+.demo-info {
+  font-size: .8125rem;
+  color: rgba(255,255,255,.75);
+  font-weight: 400;
+  line-height: 1.7;
+}
+.demo-info strong {
+  color: #E85D26;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  background: rgba(232,93,38,.12);
+  padding: .05rem .35rem;
+  border-radius: 4px;
+}
 
-  @media (max-width: 768px) {
-  body {
-    padding: 1.5rem 1rem;
-    justify-content: flex-start;
-    padding-top: 3rem;
-  }
-  .card {
-    padding: 1.5rem 1.25rem;
-  }
-  .field-input {
-    font-size: 1rem;
-    padding: 0.875rem 0.875rem 0.875rem 2.5rem;
-  }
-  .btn-primary {
-    padding: 1rem;
-    font-size: 0.9375rem;
-  }
-  .logo-area {
-    margin-bottom: 2rem;
-  }
+/* ── KART FOOTER ── */
+.card-footer {
+  text-align: center;
+  margin-top: 1.25rem;
+  font-size: .8125rem;
+  color: rgba(255,255,255,.45);
+}
+.card-footer a {
+  color: rgba(255,255,255,.75);
+  text-decoration: none;
+  font-weight: 600;
+  transition: color .2s;
+}
+.card-footer a:hover { color: #E85D26; }
+
+/* ── ERİŞİM TALEP KUTUSU ── */
+.contact-box {
+  display: flex;
+  align-items: flex-start;
+  gap: .875rem;
+  margin-top: 1.25rem;
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 12px;
+  padding: 1rem 1.125rem;
+}
+.contact-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  margin-top: .1rem;
+}
+.contact-title {
+  font-size: .875rem;
+  font-weight: 700;
+  color: rgba(255,255,255,.9);
+  margin-bottom: .2rem;
+}
+.contact-desc {
+  font-size: .8rem;
+  color: rgba(255,255,255,.55);
+  line-height: 1.5;
+  margin-bottom: .375rem;
+}
+.contact-mail {
+  font-size: .875rem;
+  font-weight: 700;
+  color: #E85D26;
+  text-decoration: none;
+  transition: opacity .2s;
+}
+.contact-mail:hover { opacity: .8; }
+
+/* ── SAYFA FOOTER ── */
+.page-footer {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  font-size: .75rem;
+  color: rgba(255,255,255,.28);
+  padding: 1.25rem 1rem .75rem;
+}
+
+/* ── MOBİL ── */
+@media (max-width: 480px) {
+  .card { padding: 2rem 1.25rem 1.5rem; border-radius: 18px; }
+  .logo-name { font-size: 1.3rem; }
 }
 </style>
 </head>
 <body>
 
-<div class="wrapper">
+<!-- Arka plan -->
+<div class="bg">
+  <img src="{% static 'karsilastirma/meslassanal.png' %}" alt="">
+  <div class="bg-overlay"></div>
+</div>
 
-  <div class="logo-area">
-    <div class="logo-badge">
-      <img src="{% static 'karsilastirma/mesb2b.png' %}" alt="Mes Portal" class="logo-img-badge">
-      <div class="logo-label-badge">
-        <span class="logo-text">Mes Portal</span>
-        <span class="logo-sub-small">Lastik Fiyat Karşılaştırma</span>
+<!-- Giriş kartı -->
+<div class="card">
+
+  <!-- Logo -->
+  <div class="logo-row">
+    <div class="logo-wrap">
+      <img src="{% static 'karsilastirma/mesb2b.png' %}" alt="Mes Portal">
+    </div>
+    <span class="logo-name">Mes Portal</span>
+    <span class="logo-tag">Meslas B2B</span>
+    <span class="logo-sub">Hesabınıza giriş yapın</span>
+  </div>
+
+  <!-- Hata -->
+  {% if hata %}
+  <div class="error-box">
+    <span>⚠️</span>
+    <span>{{ hata }}</span>
+  </div>
+  {% endif %}
+
+  <!-- Form -->
+  <form method="POST" action="{% url 'giris' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}">
+    {% csrf_token %}
+
+    <div class="field">
+      <label class="field-label">Kullanıcı Adı</label>
+      <div class="input-wrap">
+        <span class="input-icon">👤</span>
+        <input type="text" name="kullanici_adi" class="field-input"
+          placeholder="kullanici_adi"
+          autocomplete="username"
+          autofocus required>
       </div>
     </div>
-    <p class="logo-subtitle">Hesabınıza giriş yapın</p>
-  </div>
 
-  <div class="card">
-
-    {% if hata %}
-      <div class="error">
-        <span>⚠️</span>
-        <span>{{ hata }}</span>
+    <div class="field">
+      <label class="field-label">Şifre</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔒</span>
+        <input type="password" name="sifre" id="sifre-input" class="field-input"
+          placeholder="••••••••"
+          autocomplete="current-password"
+          required>
+        <button type="button" class="toggle-pw" onclick="toggleSifre()" title="Şifreyi göster/gizle">
+          <span id="goz-ikon">👁️</span>
+        </button>
       </div>
-    {% endif %}
+    </div>
 
-    <form method="POST" action="{% url 'giris' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}">
-      {% csrf_token %}
+    <button type="submit" class="btn-primary">Giriş Yap</button>
+  </form>
 
-      <div class="field">
-        <label class="field-label">Kullanıcı Adı</label>
-        <div class="input-wrap">
-          <span class="input-icon">👤</span>
-          <input
-            type="text"
-            name="kullanici_adi"
-            class="field-input"
-            placeholder="kullanici_adi"
-            autocomplete="username"
-            autofocus
-            required
-          >
-        </div>
-      </div>
-
-      <div class="field">
-        <label class="field-label">Şifre</label>
-        <div class="input-wrap">
-          <span class="input-icon">🔒</span>
-          <input
-            type="password"
-            name="sifre"
-            id="sifre-input"
-            class="field-input"
-            placeholder="••••••••"
-            autocomplete="current-password"
-            required
-          >
-          <button type="button" class="toggle-password" onclick="toggleSifre()" title="Şifreyi göster/gizle">
-            <span id="goz-ikon">👁️</span>
-          </button>
-        </div>
-      </div>
-
-      <button type="submit" class="btn-primary">Giriş Yap</button>
-    </form>
+  <!-- Erişim Talep Edin -->
+  <div class="contact-box">
+    <div class="contact-icon">✉️</div>
+    <div class="contact-body">
+      <div class="contact-title">Erişim Talep Edin</div>
+      <div class="contact-desc">Sisteme dahil olmak için bizimle iletişime geçin.</div>
+      <a href="mailto:info@meslas.com" class="contact-mail">info@meslas.com</a>
+    </div>
   </div>
 
-  <div class="footer-note">
-    Hesabınız yok mu? Yöneticinizle iletişime geçin.
-  </div>
+</div>
 
-  <div class="security-note">
-    🔐 Güvenli bağlantı · Yetkisiz erişim yasaktır
-  </div>
-
+<!-- Sayfa footer -->
+<div class="page-footer">
+  © 2026 Mes Portal. Tüm hakları saklıdır.
 </div>
 
 <script>
