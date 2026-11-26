@@ -1,34 +1,16 @@
-"""
-Art4 XML Servisi (xmlbankasi.com)
-URL: https://xml1.xmlbankasi.com/p1/uizeabactjye/image/data/xml/art4.xml
-
-XML yapısı:
-    <Products>
-      <Product>
-        <Product_code><![CDATA[ 2323700-24 ]]></Product_code>
-        <Brand><![CDATA[ Pirelli ]]></Brand>
-        <Name><![CDATA[ Pirelli Cinturato P7 215/55R17 ... Yaz Lastiği (Üretim Yılı: 2024) ]]></Name>
-        <urun_stok>1</urun_stok>
-        <mevsim>Yaz</mevsim>          ← bazen boş
-        <üretim_tarihi>2024</üretim_tarihi>  ← bazen boş
-        <Fiyat>5000.00</Fiyat>
-      </Product>
-      ...
-    </Products>
-
-NOT: mevsim ve üretim_tarihi boşsa Name alanından çıkarılır.
-     urun_stok = 0 olanlar atlanır.
-     Django DB cache kullanılır.
-"""
+"""Art4 XML Servisi (xmlbankasi.com)"""
 
 import re
+import os
 import requests
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from django.core.cache import cache
 
-ART4_XML_URL    = "https://xml1.xmlbankasi.com/p1/uizeabactjye/image/data/xml/art4.xml"
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+ART4_XML_URL = os.getenv("ART4_XML_URL", "")
 CACHE_KEY       = "art4_tum_urunler"
 CACHE_KEY_STALE = "art4_tum_urunler_stale"
 CACHE_TTL       = 55 * 60        # 55 dakika
@@ -94,26 +76,23 @@ def _dot_cikar(tarihi_alan: str, name: str) -> str:
     return m.group(1) if m else ""
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def art4_verileri_getir() -> list[LastikUrun]:
     """
     Art4 XML'ini çekip tüm ürün listesini döner.
     Django DB cache'e yazar.
     """
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not ART4_XML_URL:
+        raise ToptanciAramaHatasi("ART4_XML_URL tanımlı değil")
     try:
         resp = requests.get(ART4_XML_URL, timeout=20)
         resp.raise_for_status()
         # XML encoding sorunu olmaması için bytes üzerinden parse
         root = ET.fromstring(resp.content)
     except requests.RequestException as e:
-        print(f"[Art4] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[Art4] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
     urunler = []
     for urun in root.findall("Product"):

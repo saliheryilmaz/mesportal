@@ -1,22 +1,17 @@
-"""
-Degeras Lastik JSON API Servisi
-URL: https://netclick-apis.degeras.com/api/Product/{firmaId}/{apiKey1}/{apiKey2}
-
-Response: { "data": [ { "title": "205/55R16 91H ...", "brandTitle": "...", ... } ] }
-"""
+"""Degeras Lastik JSON API Servisi"""
 
 import requests
 from dataclasses import dataclass
 
 from django.core.cache import cache
 
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
 import os
 
-DEGERAS_API_URL  = (
-    "https://netclick-apis.degeras.com/api/Product/"
-    + os.environ.get("DEGERAS_FIRMA_ID",  "2866") + "/"
-    + os.environ.get("DEGERAS_API_KEY1",  "a3922e85-f54f-4a4e-9688-3323ffd6838d") + "/"
-    + os.environ.get("DEGERAS_API_KEY2",  "f91b12e7-0ac3-4e3b-8564-daee7a049647")
+DEGERAS_API_URL = os.getenv("DEGERAS_API_URL") or (
+    'https://netclick-apis.degeras.com/api/Product/' + os.environ.get('DEGERAS_FIRMA_ID', '') + '/' + os.environ.get('DEGERAS_API_KEY1', '') + '/' + os.environ.get('DEGERAS_API_KEY2', '')
+    if os.getenv('DEGERAS_API_KEY2') and os.getenv('DEGERAS_API_KEY1') and os.getenv('DEGERAS_FIRMA_ID') else ""
 )
 
 CACHE_KEY       = "degeras_tum_urunler_v2"
@@ -72,25 +67,22 @@ def _dot_normalize(dot_raw: str) -> str:
     return m.group(1) if m else dot_raw.strip()
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def degeras_verileri_getir() -> list[LastikUrun]:
     """
     Degeras API'sinden tüm ürün listesini çekip döner.
     Django DB cache'e yazar — tüm worker'lar aynı cache'i paylaşır.
     """
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not DEGERAS_API_URL:
+        raise ToptanciAramaHatasi("DEGERAS_API_URL tanımlı değil")
     try:
         resp = requests.get(DEGERAS_API_URL, timeout=20)
         resp.raise_for_status()
         json_data = resp.json()
     except requests.RequestException as e:
-        print(f"[Degeras] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ValueError as e:
-        print(f"[Degeras] JSON parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("JSON parse hatası") from e
 
     items = json_data.get("data", [])
     urunler = []

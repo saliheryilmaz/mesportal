@@ -1,31 +1,4 @@
-"""
-AS Otomotiv XML Servisi (b2bstore.com)
-URL: https://connect.b2bstore.com/Export/xml/Export.asmx/ExportProduct
-     ?Token=c5e75ee4-4463-4714-83fa-cadd503cb8a2=279b78ab-659c-4702-9ae5-4e87225f4db4&type=0
-
-XML yapısı:
-    <Node>
-      <Product>
-        <ProductName>185/60 R15 84T MP93 NORDİCCA MATADOR TL</ProductName>
-        <Brand>matador</Brand>
-        <ProductCode>L-MAT15854600000</ProductCode>
-        <pricePlusTax>2251.85</pricePlusTax>
-        <Price>1876.55</Price>
-        <TaxRatio>20</TaxRatio>
-        <StockNumber>4</StockNumber>
-        <Season>Winter</Season>
-        <ProductionDate>2021</ProductionDate>
-        <ProductTypeCode>Lastik</ProductTypeCode>
-        <Category1>KIŞ LASTİK</Category1>
-      </Product>
-      ...
-    </Node>
-
-NOT: StockNumber = 0 olanlar atlanır.
-     pricePlusTax (KDV dahil) kullanılır.
-     ProductTypeCode != Lastik olanlar atlanır.
-     Django DB cache kullanılır.
-"""
+"""AS Otomotiv XML Servisi (b2bstore.com)"""
 
 import re
 import os
@@ -35,11 +8,9 @@ from dataclasses import dataclass
 
 from django.core.cache import cache
 
-ASOTO_XML_URL = os.environ.get(
-    'ASOTO_XML_URL',
-    'https://connect.b2bstore.com/Export/xml/Export.asmx/ExportProduct'
-    '?Token=c5e75ee4-4463-4714-83fa-cadd503cb8a2=279b78ab-659c-4702-9ae5-4e87225f4db4&type=0'
-)
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+ASOTO_XML_URL = os.getenv("ASOTO_XML_URL", "")
 
 CACHE_KEY       = "asoto_tum_urunler_v4"
 CACHE_KEY_STALE = "asoto_tum_urunler_stale_v4"
@@ -117,21 +88,18 @@ def _mevsim_cikar(season: str, name: str, category: str) -> str:
     return "Yaz"
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def asoto_verileri_getir() -> list[LastikUrun]:
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not ASOTO_XML_URL:
+        raise ToptanciAramaHatasi("ASOTO_XML_URL tanımlı değil")
     try:
         resp = requests.get(ASOTO_XML_URL, timeout=40)
         resp.raise_for_status()
         root = ET.fromstring(resp.content)
     except requests.RequestException as e:
-        print(f"[AS Oto] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[AS Oto] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
     urunler = []
     products = root.findall("Product")

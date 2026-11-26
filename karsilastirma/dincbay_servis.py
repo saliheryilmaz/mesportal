@@ -1,6 +1,6 @@
 """
 Dinçbay B2B XML Servisi
-URL: http://95.13.23.154:9015/api/Product/40bf1a33-72c3-4c69-bff3-4504e35cab33
+Katalog adresi DINCBAY_XML_URL ortam değişkeninden okunur.
 
 XML yapısı:
     <Product>
@@ -23,13 +23,16 @@ NOT: BOM (\\xef\\xbb\\xbf) içerebilir, parse öncesi temizlenir.
 """
 
 import re
+import os
 import requests
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from django.core.cache import cache
 
-DINCBAY_XML_URL  = "http://95.13.23.154:9015/api/Product/40bf1a33-72c3-4c69-bff3-4504e35cab33"
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+DINCBAY_XML_URL = os.getenv("DINCBAY_XML_URL", "")
 CACHE_KEY        = "dincbay_tum_urunler"
 CACHE_KEY_STALE  = "dincbay_tum_urunler_stale"
 CACHE_TTL        = 55 * 60       # 55 dakika
@@ -72,15 +75,14 @@ def _mevsim_duzenle(ham: str) -> str:
     return "Yaz"
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def dincbay_verileri_getir() -> list[LastikUrun]:
     """
     Dinçbay XML'ini çekip tüm ürün listesini döner.
     Django DB cache'e yazar — tüm worker'lar aynı cache'i paylaşır.
     """
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not DINCBAY_XML_URL:
+        raise ToptanciAramaHatasi("DINCBAY_XML_URL tanımlı değil")
     try:
         resp = requests.get(DINCBAY_XML_URL, timeout=20)
         resp.raise_for_status()
@@ -88,11 +90,9 @@ def dincbay_verileri_getir() -> list[LastikUrun]:
         content = resp.content.lstrip(b'\xef\xbb\xbf')
         root = ET.fromstring(content)
     except requests.RequestException as e:
-        print(f"[Dinçbay] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[Dinçbay] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
     urunler = []
     for urun in root.findall("Product"):

@@ -1,35 +1,16 @@
-"""
-Lastsis XML Servisi
-URL: https://panel.lastsis.com/xml/product/lWCZpIu2fCUEvWtJ9vZXyo
-
-XML yapısı:
-    <product>
-        <id>118332</id>
-        <category_name>Binek-Hafif Ticari Lastik</category_name>
-        <title>Ultracontact 195/45R16 84H XL FR</title>
-        <reference_code>313105</reference_code>
-        <barcode>4019238078466</barcode>
-        <brand>CONTINENTAL</brand>
-        <description/>
-        <price>6184,8</price>         ← virgüllü Türk formatı
-        <dot>2024</dot>
-        <quantity>0</quantity>
-        <pictures/>
-    </product>
-
-NOT: Mevsim alanı yok, title'dan çıkarılır.
-     Fiyat virgüllü gelir → noktalıya çevrilir.
-     Django DB cache kullanılır.
-"""
+"""Lastsis XML Servisi"""
 
 import re
+import os
 import requests
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from django.core.cache import cache
 
-LASTSIS_XML_URL  = "https://panel.lastsis.com/xml/product/lWCZpIu2fCUEvWtJ9vZX"
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+LASTSIS_XML_URL = os.getenv("LASTSIS_XML_URL", "")
 CACHE_KEY        = "lastsis_tum_urunler"
 CACHE_KEY_STALE  = "lastsis_tum_urunler_stale"
 CACHE_TTL        = 55 * 60       # 55 dakika
@@ -76,25 +57,22 @@ def _mevsim_cikar(title: str) -> str:
     return "Yaz"
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def lastsis_verileri_getir() -> list[LastikUrun]:
     """
     Lastsis XML'ini çekip tüm ürün listesini döner.
     Django DB cache'e yazar — tüm worker'lar aynı cache'i paylaşır.
     """
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not LASTSIS_XML_URL:
+        raise ToptanciAramaHatasi("LASTSIS_XML_URL tanımlı değil")
     try:
         resp = requests.get(LASTSIS_XML_URL, timeout=20)
         resp.raise_for_status()
         root = ET.fromstring(resp.content)
     except requests.RequestException as e:
-        print(f"[Lastsis] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[Lastsis] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
     urunler = []
     for urun in root.findall("product"):

@@ -1,33 +1,17 @@
-"""
-OtoSemih XML Servisi
-URL: https://www.otosemih.com.tr/outputxml/index.php?xml_service_id=4
-
-XML yapısı:
-    <urun>
-        <ureticistokkodu><![CDATA[ DAYTON 11015 ]]></ureticistokkodu>
-        <urunismi><![CDATA[ DAYTON 185/65R15 88H TOURING2 YAZLIK ]]></urunismi>
-        <stokadedi><![CDATA[ 16 ]]></stokadedi>
-        <kdvdahilfiyati><![CDATA[ 2664.00 ]]></kdvdahilfiyati>
-        <urunaciklamasi><![CDATA[ ...Mevsim: Yaz... ]]></urunaciklamasi>
-        <urununbulundugudepobilgisi>SAKARYA</urununbulundugudepobilgisi>
-        <dottarihi><![CDATA[ ]]></dottarihi>
-    </urun>
-
-NOTLAR:
-  - Marka ayrı alan yok → urunismi'nin ilk kelimesi marka
-  - Mevsim ayrı alan yok → urunismi'nde YAZLIK/KISLIK veya urunaciklamasi'nda
-  - Fiyat KDV dahil (kdvdahilfiyati)
-"""
+"""OtoSemih XML Servisi"""
 
 import re
 import html
+import os
 import requests
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from django.core.cache import cache
 
-OTOSEMIH_XML_URL = "https://www.otosemih.com.tr/outputxml/index.php?xml_service_id=4"
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+OTOSEMIH_XML_URL = os.getenv("OTOSEMIH_XML_URL", "")
 CACHE_KEY        = "otosemih_tum_urunler"
 CACHE_KEY_STALE  = "otosemih_tum_urunler_stale"
 CACHE_TTL        = 55 * 60
@@ -114,22 +98,19 @@ def _mevsim_cikar(urun_adi: str, aciklama: str) -> str:
 
 # ── Ana servis fonksiyonları ───────────────────────────────────────────────
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def otosemih_verileri_getir() -> list[LastikUrun]:
     """OtoSemih XML'ini çekip tüm ürün listesini döner. Django DB cache kullanır."""
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not OTOSEMIH_XML_URL:
+        raise ToptanciAramaHatasi("OTOSEMIH_XML_URL tanımlı değil")
     try:
         resp = requests.get(OTOSEMIH_XML_URL, timeout=20)
         resp.raise_for_status()
         root = ET.fromstring(resp.content)
     except requests.RequestException as e:
-        print(f"[OtoSemih] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[OtoSemih] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
     urunler = []
     for urun in root.findall("urun"):

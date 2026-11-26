@@ -1,28 +1,44 @@
 """
 Keskin Lastik XML Servisi
-URL: https://keskinlastik.com/genel/xml/DC25E3A7-7AEE-4B89-B980-7E8B7446B390
+Katalog adresi KESKIN_XML_URL ortam değişkeninden okunur.
 
-XML 60 dakikada bir çekilebilir.
-Django DB cache kullanılır — tüm worker'lar aynı cache'i paylaşır,
-process restart'tan etkilenmez.
+XML 60 dakikada bir çekilebilir (rate limit).
+Django DB cache kullanılır — tüm worker'lar aynı cache'i paylaşır.
+
+XML yapısı:
+    <Stoklar>
+      <Stok>
+        <PrcCode>CONTI-13010</PrcCode>
+        <ACIKLAMA>175/70/13 82T ECO CONTACT 6</ACIKLAMA>
+        <Brand>CONTINENTAL</Brand>
+        <KATEGORİ>BİNEK</KATEGORİ>
+        <MEVSIM>YAZ</MEVSIM>          ← YAZ | KIŞ | 4 MEVSİM
+        <DOT>2026</DOT>
+        <BAYI>3322</BAYI>
+        <ADET>4.00</ADET>             ← veya "20+"
+        <SEARCHKEYWORDS>175/70/13,1757013</SEARCHKEYWORDS>
+      </Stok>
+    </Stoklar>
+
+Ebat formatı: "175/70/13" (R yok, eğik çizgili)
 """
 
 import re
+import os
 import requests
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from django.core.cache import cache
 
-KESKIN_XML_URL = (
-    "https://keskinlastik.com/genel/xml/"
-    "DC25E3A7-7AEE-4B89-B980-7E8B7446B390"
-)
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+KESKIN_XML_URL = os.getenv("KESKIN_XML_URL", "")
 
 CACHE_KEY       = "keskin_tum_urunler"
 CACHE_KEY_STALE = "keskin_tum_urunler_stale"
-CACHE_TTL       = 55 * 60       # 55 dakika (rate limit 60 dk)
-CACHE_TTL_STALE = 24 * 60 * 60  # 24 saat — rate limit fallback
+CACHE_TTL       = 55 * 60
+CACHE_TTL_STALE = 24 * 60 * 60
 
 SUBE_ALANLARI = [
     "MERKEZ_ADET", "MASLAK_ADET", "BOSTANCI_ADET", "LEVENT_ADET",
@@ -33,15 +49,16 @@ SUBE_ALANLARI = [
 
 @dataclass
 class LastikUrun:
-    toptanci:  str
-    stok_kodu: str
-    marka:     str
-    urun_adi:  str
-    fiyat:     float
-    miktar:    int
-    dot:       str
-    mevsim:    str
-    kategori:  str = ""
+    toptanci:       str
+    stok_kodu:      str
+    marka:          str
+    urun_adi:       str
+    fiyat:          float
+    miktar:         int
+    dot:            str
+    mevsim:         str
+    kategori:       str = ""
+    searchkeywords: str = ""
 
     @property
     def fiyat_str(self) -> str:
@@ -56,10 +73,27 @@ class LastikUrun:
         return f"{self.miktar} adet"
 
 
+def _adet_parse(deger: str) -> float:
+    """'20+', '1.00', '0.00' → float."""
+    return float((deger or "0").replace("+", "").strip() or "0")
+
+
+def _mevsim_duzenle(ham: str) -> str:
+    """YAZ → Yaz | KIŞ → Kış | 4 MEVSİM / 4 MEVSIM → 4 Mevsim"""
+    # Türkçe İ/I normalize et
+    tr_map = str.maketrans("İIŞĞÜÖÇ", "iışğüöç")
+    h = ham.strip().translate(tr_map).lower()
+    if "4" in h or "all" in h:
+        return "4 Mevsim"
+    if "kış" in h or "kiş" in h or "kis" in h or "win" in h or "kıs" in h:
+        return "Kış"
+    return "Yaz"
+
+
 def _ebat_normalize(ebat: str) -> tuple[str, str]:
     """
-    "205/55R16" → ("205/55/16", "2055516")
-    "205/55/16" → ("205/55/16", "2055516")
+    "205/55R16" → slash="205/55/16", rakam="2055516"
+    "205/55/16" → slash="205/55/16", rakam="2055516"
     """
     temiz = ebat.strip().upper()
     slash = re.sub(r'R(\d)', r'/\1', temiz)
@@ -67,65 +101,54 @@ def _ebat_normalize(ebat: str) -> tuple[str, str]:
     return slash, rakam
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def keskin_verileri_getir() -> list[LastikUrun]:
-    """
-    Keskin XML'ini çekip tüm ürün listesini döner.
-    Django DB cache'e yazar — tüm worker'lar aynı cache'i paylaşır.
-    """
-    # Ana cache geçerliyse direkt döndür (XML çekilmez)
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not KESKIN_XML_URL:
+        raise ToptanciAramaHatasi("KESKIN_XML_URL tanımlı değil")
     try:
-        resp = requests.get(KESKIN_XML_URL, timeout=20)
+        resp = requests.get(KESKIN_XML_URL, timeout=60)
         resp.raise_for_status()
-        root = ET.fromstring(resp.content)
+        content = resp.content.lstrip(b'\xef\xbb\xbf')
+        root = ET.fromstring(content)
     except requests.RequestException as e:
-        print(f"[Keskin Lastik] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[Keskin Lastik] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
-    # Rate limit yanıtı kontrolü
-    if root.tag == "Hata" or root.find(".//HataMi") is not None:
-        mesaj   = root.findtext(".//HataMesaj", "")
-        sonraki = root.findtext(".//SonrakiXmlTarihi", "")
-        print(f"[Keskin Lastik] Rate limit: {mesaj} — Sonraki: {sonraki}")
-        # Stale cache varsa onu döndür (eski veri göster, hata verme)
-        return cache.get(CACHE_KEY_STALE) or []
+    # Rate limit kontrolü
+    if root.tag != "Stoklar":
+        raise ToptanciAramaHatasi("Beklenmeyen katalog yanıtı")
 
     urunler = []
     for stok in root.findall("Stok"):
         try:
             fiyat = float(stok.findtext("BAYI", "0") or "0")
-            if fiyat == 0:
+            if fiyat < 100:
                 continue
 
-            toplam = 0
-            for sube in SUBE_ALANLARI:
-                try:
-                    val = (stok.findtext(sube, "0") or "0").replace("+", "").strip()
-                    toplam += float(val)
-                except ValueError:
-                    pass
+            # Stok: önce ADET, 0 ise şubeleri topla
+            adet = _adet_parse(stok.findtext("ADET", "0") or "0")
+            if adet <= 0:
+                for sube in SUBE_ALANLARI:
+                    adet += _adet_parse(stok.findtext(sube, "0") or "0")
+            if adet <= 0:
+                continue
 
             urunler.append(LastikUrun(
-                toptanci  = "Keskin Lastik",
-                stok_kodu = stok.findtext("PrcCode", ""),
-                marka     = stok.findtext("Brand", ""),
-                urun_adi  = stok.findtext("ACIKLAMA", ""),
-                fiyat     = fiyat,
-                miktar    = int(toplam),
-                dot       = stok.findtext("DOT", ""),
-                mevsim    = _mevsim_duzenle(stok.findtext("MEVSIM", "YAZ")),
-                kategori  = stok.findtext("KATEGORİ", ""),
+                toptanci       = "Keskin Lastik",
+                stok_kodu      = (stok.findtext("PrcCode",       "") or "").strip(),
+                marka          = (stok.findtext("Brand",         "") or "").strip(),
+                urun_adi       = (stok.findtext("ACIKLAMA",      "") or "").strip(),
+                fiyat          = fiyat,
+                miktar         = int(adet),
+                dot            = (stok.findtext("DOT",           "") or "").strip(),
+                mevsim         = _mevsim_duzenle(stok.findtext("MEVSIM", "YAZ") or "YAZ"),
+                kategori       = (stok.findtext("KATEGORİ",      "") or "").strip(),
+                searchkeywords = (stok.findtext("SEARCHKEYWORDS","") or "").upper(),
             ))
         except (ValueError, TypeError):
             continue
 
-    # Ana cache (55 dk) + stale cache (24 saat)
     cache.set(CACHE_KEY, urunler, CACHE_TTL)
     cache.set(CACHE_KEY_STALE, urunler, CACHE_TTL_STALE)
     print(f"[Keskin Lastik] {len(urunler)} ürün DB cache'e yazıldı ({CACHE_TTL // 60} dk)")
@@ -141,12 +164,14 @@ def keskin_ara(ebat: str, marka: str = "", mevsim: str = "") -> list[LastikUrun]
 
     sonuclar = []
     for u in tum_urunler:
-        urun_upper = u.urun_adi.upper()
-
         if ebat.strip():
+            urun_upper    = u.urun_adi.upper()
+            urun_no_slash = urun_upper.replace("/", "").replace(" ", "")
+
             eslesti = (
-                ebat_slash in urun_upper or
-                ebat_rakam in urun_upper.replace("/", "").replace("R", "")
+                ebat_slash in urun_upper       or  # "205/55/16" in ACIKLAMA
+                ebat_rakam in urun_no_slash    or  # "2055516"   in ACIKLAMA
+                ebat_rakam in u.searchkeywords     # "2055516"   in SEARCHKEYWORDS
             )
             if not eslesti:
                 continue
@@ -161,12 +186,3 @@ def keskin_ara(ebat: str, marka: str = "", mevsim: str = "") -> list[LastikUrun]
 
     sonuclar.sort(key=lambda x: x.fiyat)
     return sonuclar
-
-
-def _mevsim_duzenle(ham: str) -> str:
-    ham = ham.strip().upper()
-    if "4" in ham or "ALL" in ham:
-        return "4 Mevsim"
-    if "KI" in ham:
-        return "Kış"
-    return "Yaz"

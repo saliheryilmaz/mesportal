@@ -1,25 +1,4 @@
-"""
-Oltay Lastik XML Servisi
-URL: https://www.oltaylastik.com/genel/xml/135F47A8-442E-4C19-8850-4F7809E6C907
-
-XML yapısı:
-    <Stoklar>
-      <Stok>
-        <Urun_Kodu>BF008206</Urun_Kodu>
-        <Urun_Adi>265/70R16 117/114S ALL-TERRAIN BF GOODRICH</Urun_Adi>
-        <Marka>BFGOODRICH</Marka>
-        <Fiyat>15000,000000</Fiyat>      ← virgüllü ondalık
-        <Adet>0,00</Adet>               ← virgüllü, stok
-        <DOT>2025</DOT>
-        <Aktiflik_Durumu>1</Aktiflik_Durumu>  ← 0 = pasif, atla
-      </Stok>
-      ...
-    </Stoklar>
-
-NOT: Adet = 0 veya Aktiflik_Durumu = 0 olanlar atlanır.
-     Mevsim Urun_Adi'ndan çıkarılır.
-     Django DB cache kullanılır.
-"""
+"""Oltay Lastik XML Servisi"""
 
 import re
 import os
@@ -29,10 +8,9 @@ from dataclasses import dataclass
 
 from django.core.cache import cache
 
-OLTAY_XML_URL   = os.environ.get(
-    'OLTAY_XML_URL',
-    'https://www.oltaylastik.com/genel/xml/135F47A8-442E-4C19-8850-4F7809E6C907'
-)
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+OLTAY_XML_URL = os.getenv("OLTAY_XML_URL", "")
 
 CACHE_KEY       = "oltay_tum_urunler"
 CACHE_KEY_STALE = "oltay_tum_urunler_stale"
@@ -89,29 +67,23 @@ def _mevsim_cikar(name: str) -> str:
     return "Yaz"
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def oltay_verileri_getir() -> list[LastikUrun]:
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not OLTAY_XML_URL:
+        raise ToptanciAramaHatasi("OLTAY_XML_URL tanımlı değil")
     try:
         resp = requests.get(OLTAY_XML_URL, timeout=30)
         resp.raise_for_status()
         root = ET.fromstring(resp.content)
     except requests.RequestException as e:
-        print(f"[Oltay] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[Oltay] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
     # Rate limit kontrolü
     hata_el = root.find(".//HataMi")
     if hata_el is not None and hata_el.text == "True":
-        mesaj = root.findtext(".//HataMesaj", "")
-        sonraki = root.findtext(".//SonrakiXmlTarihi", "")
-        print(f"[Oltay] Rate limit: {mesaj} — Sonraki: {sonraki}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Beklenmeyen katalog yanıtı")
 
     urunler = []
     products = root.findall("Stok")

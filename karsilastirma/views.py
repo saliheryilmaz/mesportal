@@ -1,7 +1,13 @@
+from copy import copy
+from hashlib import sha256
 import re
 import json
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+from django.core.cache import cache
+from django.views.decorators.gzip import gzip_page
+from .katalog_onbellek import toptanci_sorgula
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
@@ -28,6 +34,10 @@ from .yilkarlas_servis import yilkarlas_ara
 from .oltay_servis     import oltay_ara
 from .asoto_servis     import asoto_ara
 from .karaoglu_servis  import karaoglu_ara
+from .cakiroglu_servis   import cakiroglu_ara
+from .ayko_servis        import ayko_ara
+from .halilyilmaz_servis import halilyilmaz_ara
+from .mollaoglu_servis import mollaoglu_ara
 from .models import AramaGecmisi, Abonelik, Odeme, Notlar, ToptanciIskonto, SepetUrun, Siparis, SiparisUrun
 
 
@@ -292,72 +302,68 @@ B2B_LINKLER = {
     "NetLastik":     {"url": "https://www.netlastik.com",   "logo": "toptancilar/eksililogo.avif"},
     "Lastsis":       {"url": "https://panel.lastsis.com",   "logo": "toptancilar/yocar0.png"},
     "Dinçbay":       {"url": "http://95.13.23.154:9015",    "logo": "toptancilar/dincbaylogo.png"},
-    "Degeras":       {"url": "https://netclick-apis.degeras.com", "logo": "toptancilar/degeras.png"},
+    "Degeras":       {"url": "https://netclick-apis.degeras.com", "logo": "toptancilar/degeras.png.png"},
     "Art4":          {"url": "https://xml1.xmlbankasi.com",  "logo": "toptancilar/art4.png"},
     "Simetri":       {"url": "https://xml.continentaldas.com", "logo": "toptancilar/simetri.png"},
     "Yılkarlas":     {"url": "https://connect.b2bstore.com",   "logo": "toptancilar/yilkarlas.jpeg"},
-    "Oltay":         {"url": "https://www.oltaylastik.com",    "logo": "toptancilar/oltay.png"},
-    "AS Oto":        {"url": "https://asotolastik.com",        "logo": "toptancilar/asoto.png"},
-    "Karaoğlu":      {"url": "https://www.b2bkaraoglulastik.com", "logo": "toptancilar/karaoglu.png"},
+    "Oltay":         {"url": "https://www.oltaylastik.com",    "logo": "toptancilar/oltayfoto.jpg"},
+    "AS Oto":        {"url": "https://asotolastik.com",        "logo": "toptancilar/asoto.jpg"},
+    "Karaoğlu":      {"url": "https://www.b2bkaraoglulastik.com", "logo": "toptancilar/karaoglu-logo.png"},
+    "Çakıroğlu":     {"url": "https://next.paflima.com",         "logo": "toptancilar/cakiroglu.png"},
+    "Ayko":          {"url": "https://next.paflima.com",         "logo": "toptancilar/ayko.png"},
+    "Halil Yılmaz":  {"url": "https://next.paflima.com",         "logo": ""},
+    "Mollaoğlu":     {"url": "https://bayi.mollaoglu.com.tr",     "logo": "toptancilar/mollaoglu.png"},
 }
 
 
-def _tum_toptancilarda_ara(ebat: str, marka: str, mevsim: str) -> tuple[list, list]:
-    """
-    Tüm XML toptancılarını paralel çalıştırır.
-    Döner: (sonuclar, hatali_toptancilar)
-    Hatalı toptancı listesi kullanıcıya gösterilir.
-    """
-    GOREVLER = [
-        uspa_ara,
-        keskin_ara,
-        otosemih_ara,
-        netlastik_ara,
-        lastsis_ara,
-        dincbay_ara,
-        degeras_ara,
-        art4_ara,
-        simetri_ara,
-        yilkarlas_ara,
-        oltay_ara,
-        asoto_ara,
-        karaoglu_ara,
-    ]
+TOPTANCI_ARAMALARI = {
+    "USPA Lastik": uspa_ara,
+    "Keskin Lastik": keskin_ara,
+    "OtoSemih": otosemih_ara,
+    "NetLastik": netlastik_ara,
+    "Lastsis": lastsis_ara,
+    "Dinçbay": dincbay_ara,
+    "Degeras": degeras_ara,
+    "Art4": art4_ara,
+    "Simetri": simetri_ara,
+    "Yılkarlas": yilkarlas_ara,
+    "Oltay": oltay_ara,
+    "AS Oto": asoto_ara,
+    "Karaoğlu": karaoglu_ara,
+    "Çakıroğlu": cakiroglu_ara,
+    "Ayko": ayko_ara,
+    "Halil Yılmaz": halilyilmaz_ara,
+    "Mollaoğlu": mollaoglu_ara,
+}
 
-    # Modül adı → görünen toptancı adı
-    MODUL_ISIM = {
-        "karsilastirma.uspa_servis":      "USPA Lastik",
-        "karsilastirma.keskin_servis":    "Keskin Lastik",
-        "karsilastirma.otosemih_servis":  "OtoSemih",
-        "karsilastirma.netlastik_servis": "NetLastik",
-        "karsilastirma.lastsis_servis":   "Lastsis",
-        "karsilastirma.dincbay_servis":   "Dinçbay",
-        "karsilastirma.degeras_servis":   "Degeras",
-        "karsilastirma.art4_servis":      "Art4",
-        "karsilastirma.simetri_servis":   "Simetri",
-        "karsilastirma.yilkarlas_servis": "Yılkarlas",
-        "karsilastirma.oltay_servis":     "Oltay",
-        "karsilastirma.asoto_servis":     "AS Oto",
-        "karsilastirma.karaoglu_servis":  "Karaoğlu",
-    }
 
-    tum_sonuclar = []
+def _tum_toptancilarda_ara(ebat: str) -> tuple[list, list]:
+    ebat = ebat.strip().upper().replace(" ", "")
+    ebat_id = sha256(ebat.encode()).hexdigest()
+    anahtarlar = {isim: f"ebat:v1:{fn.__name__}:{ebat_id}"
+                  for isim, fn in TOPTANCI_ARAMALARI.items()}
+    kayitlar = cache.get_many(list(anahtarlar.values()))
+    tum_sonuclar = [urun for liste in kayitlar.values() for urun in liste]
     hatali_toptancilar = []
+    eksikler = [isim for isim, key in anahtarlar.items() if key not in kayitlar]
 
-    with ThreadPoolExecutor(max_workers=len(GOREVLER)) as executor:
-        futures = {
-            executor.submit(fn, ebat, marka, mevsim): fn.__module__
-            for fn in GOREVLER
-        }
-        for future in as_completed(futures):
-            modul = futures[future]
-            try:
-                sonuc = future.result()
-                tum_sonuclar.extend(sonuc)
-            except Exception as e:
-                isim = MODUL_ISIM.get(modul, modul)
-                print(f"[{isim}] Hata: {e}")
-                hatali_toptancilar.append(isim)
+    if eksikler:
+        with ThreadPoolExecutor(max_workers=len(eksikler)) as executor:
+            futures = {executor.submit(toptanci_sorgula, TOPTANCI_ARAMALARI[isim], ebat): isim for isim in eksikler}
+            for future in as_completed(futures):
+                isim = futures[future]
+                try:
+                    sonuc, yedek_kullanildi = future.result()
+                except Exception as e:
+                    print(f"[{isim}] Hata: {e}")
+                    hatali_toptancilar.append(isim)
+                    continue
+                if yedek_kullanildi:
+                    hatali_toptancilar.append(isim)
+                else:
+                    cache.set(anahtarlar[isim], sonuc, timeout=120)
+                # Bazı servisler aynı ürün nesnelerini bellekte saklıyor.
+                tum_sonuclar.extend(copy(urun) for urun in sonuc)
 
     tum_sonuclar.sort(key=lambda x: x.fiyat)
     return tum_sonuclar, hatali_toptancilar
@@ -416,6 +422,7 @@ class AramaView(View):
 class SonuclarView(AbonelikGerekli, View):
     template_name = "karsilastirma/sonuclar.html"
 
+    @method_decorator(gzip_page)
     def post(self, request):
         ebat    = request.POST.get("ebat",    "").strip()
         marka   = request.POST.get("marka",   "").strip()
@@ -427,7 +434,7 @@ class SonuclarView(AbonelikGerekli, View):
                           {"hata": "Lütfen lastik ebatını girin."})
 
         # Tüm mevsimleri çek — filtreleme tamamen frontend'de (sidebar) yapılır
-        sonuclar, hatali_toptancilar = _tum_toptancilarda_ara(ebat, marka, "")
+        sonuclar, hatali_toptancilar = _tum_toptancilarda_ara(ebat)
 
         # Marka adlarını normalize et (CONTINENTAL, Continenta → Continental)
         for u in sonuclar:

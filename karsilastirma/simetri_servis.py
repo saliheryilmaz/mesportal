@@ -1,28 +1,4 @@
-"""
-Simetri Lastik XML Servisi (continentaldas.com)
-URL: https://xml.continentaldas.com/Service.asmx/UrunListesi
-     ?kullaniciAdi=...&sifre=...
-
-XML yapısı:
-    <ArrayOfProduct>
-      <product>
-        <sku>0000000006</sku>
-        <name>KARGO BEDELİ</name>
-        <brand/>
-        <dot>2025</dot>
-        <season>-</season>
-        <listPrice>0</listPrice>
-        <price>0</price>
-        <quantity>91</quantity>
-        <minSellCount>1</minSellCount>
-      </product>
-      ...
-    </ArrayOfProduct>
-
-NOT: price = 0 veya quantity = 0 olanlar atlanır.
-     season "-" veya boşsa name alanından çıkarılır.
-     Django DB cache kullanılır.
-"""
+"""Simetri Lastik XML Servisi (continentaldas.com)"""
 
 import re
 import os
@@ -32,10 +8,11 @@ from dataclasses import dataclass
 
 from django.core.cache import cache
 
-SIMETRI_XML_URL = (
-    "https://xml.continentaldas.com/Service.asmx/UrunListesi"
-    f"?kullaniciAdi={os.environ.get('SIMETRI_KULLANICI', 'Simetri-Lastikcim')}"
-    f"&sifre={os.environ.get('SIMETRI_SIFRE', 'Smt123')}"
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+SIMETRI_XML_URL = os.getenv("SIMETRI_XML_URL") or (
+    f"https://xml.continentaldas.com/Service.asmx/UrunListesi?kullaniciAdi={os.environ.get('SIMETRI_KULLANICI', '')}&sifre={os.environ.get('SIMETRI_SIFRE', '')}"
+    if os.getenv('SIMETRI_KULLANICI') and os.getenv('SIMETRI_SIFRE') else ""
 )
 
 CACHE_KEY       = "simetri_tum_urunler_v2"
@@ -93,22 +70,19 @@ def _dot_cikar(dot_alan: str, name: str) -> str:
     return m.group() if m else ""
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def simetri_verileri_getir() -> list[LastikUrun]:
     """Simetri XML'ini çekip tüm ürün listesini döner. Cache'e yazar."""
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not SIMETRI_XML_URL:
+        raise ToptanciAramaHatasi("SIMETRI_XML_URL tanımlı değil")
     try:
         resp = requests.get(SIMETRI_XML_URL, timeout=40)
         resp.raise_for_status()
         root = ET.fromstring(resp.content)
     except requests.RequestException as e:
-        print(f"[Simetri] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[Simetri] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
     urunler = []
 

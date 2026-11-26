@@ -1,30 +1,4 @@
-"""
-Karaoğlu Lastik XML Servisi
-URL: https://www.b2bkaraoglulastik.com/TWVyaGFiYSBEw7Z5YQ==
-
-XML yapısı:
-    <Products>
-      <Product>
-        <ManifacturerProductCode>2315600-21</ManifacturerProductCode>
-        <InitialStockAmount>4</InitialStockAmount>
-        <Price>2775.00</Price>
-        <Description>275/45/18 103Y PZERO (N1)</Description>
-        <Brand>PİRELLİ</Brand>
-        <MinSellingAmount>1</MinSellingAmount>
-        <Dot>2021</Dot>
-        <Depolar>
-          <Depo><Depoadi>...</Depoadi><Adet>4</Adet></Depo>
-        </Depolar>
-      </Product>
-      ...
-    </Products>
-
-NOT: InitialStockAmount = 0 olanlar atlanır.
-     Description'da ebat "275/45/18" formatında (3 parça slash ile) gelir → "275/45R18"'e dönüştürülür.
-     Mevsim Description'dan çıkarılır.
-     Brand Türkçe büyük harfli → normalize edilir.
-     Django DB cache kullanılır.
-"""
+"""Karaoğlu Lastik XML Servisi"""
 
 import re
 import os
@@ -34,10 +8,9 @@ from dataclasses import dataclass
 
 from django.core.cache import cache
 
-KARAOGLU_XML_URL = os.environ.get(
-    'KARAOGLU_XML_URL',
-    'https://www.b2bkaraoglulastik.com/TWVyaGFiYSBEw7ZueWE'
-)
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+KARAOGLU_XML_URL = os.getenv("KARAOGLU_XML_URL", "")
 
 CACHE_KEY       = "karaoglu_tum_urunler_v3"
 CACHE_KEY_STALE = "karaoglu_tum_urunler_stale_v3"
@@ -104,21 +77,18 @@ class LastikUrun:
         return f"{self.miktar} adet"
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def karaoglu_verileri_getir() -> list[LastikUrun]:
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not KARAOGLU_XML_URL:
+        raise ToptanciAramaHatasi("KARAOGLU_XML_URL tanımlı değil")
     try:
         resp = requests.get(KARAOGLU_XML_URL, timeout=30)
         resp.raise_for_status()
         root = ET.fromstring(resp.content)
     except requests.RequestException as e:
-        print(f"[Karaoğlu] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[Karaoğlu] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
     urunler = []
     products = root.findall("Product")

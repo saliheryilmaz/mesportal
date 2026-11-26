@@ -1,26 +1,4 @@
-"""
-Yılkarlas XML Servisi (b2bstore.com)
-URL: https://connect.b2bstore.com/Export/xml/Export.asmx/ExportProductXmlV2
-     ?Token=...&type=1
-
-XML yapısı:
-    <ProductShared>
-      <ProductName>7.50-16 ROCKSTONE TR76 İÇ LASTİK</ProductName>
-      <BrandName>ROCKSTONE</BrandName>
-      <ProductCode>ROCK-75076</ProductCode>
-      <Price>925</Price>
-      <TaxRatio>20</TaxRatio>
-      <StockNumberSort>2</StockNumberSort>
-      <Season/>
-      <ProductionDate/>
-      ...
-    </ProductShared>
-
-NOT: StockNumberSort = 0 ve Price = 0 olanlar atlanır.
-     Season boşsa ProductName'den çıkarılır.
-     KDV dahil fiyat: Price * (1 + TaxRatio/100)
-     Django DB cache kullanılır.
-"""
+"""Yılkarlas XML Servisi (b2bstore.com)"""
 
 import re
 import os
@@ -30,10 +8,11 @@ from dataclasses import dataclass
 
 from django.core.cache import cache
 
-YILKARLAS_XML_URL = (
-    "https://connect.b2bstore.com/Export/xml/Export.asmx/ExportProductXmlV2"
-    f"?Token={os.environ.get('YILKARLAS_TOKEN', '8e7a0dae-a435-4868-af15-642be1b3d180=e6e64388-04fd-4bed-97c8-2b11305b6874')}"
-    "&type=1"
+from .katalog_onbellek import ToptanciAramaHatasi, katalog_onbellek
+
+YILKARLAS_XML_URL = os.getenv("YILKARLAS_XML_URL") or (
+    f"https://connect.b2bstore.com/Export/xml/Export.asmx/ExportProductXmlV2?Token={os.environ.get('YILKARLAS_TOKEN', '')}&type=1"
+    if os.getenv('YILKARLAS_TOKEN') else ""
 )
 
 CACHE_KEY       = "yilkarlas_tum_urunler_v3"
@@ -99,22 +78,19 @@ def _txt(el, tag: str) -> str:
     return val.strip()
 
 
+@katalog_onbellek(CACHE_KEY, CACHE_KEY_STALE)
 def yilkarlas_verileri_getir() -> list[LastikUrun]:
     """Yılkarlas XML'ini çekip tüm ürün listesini döner. Cache'e yazar."""
-    cached = cache.get(CACHE_KEY)
-    if cached is not None:
-        return cached
-
+    if not YILKARLAS_XML_URL:
+        raise ToptanciAramaHatasi("YILKARLAS_XML_URL tanımlı değil")
     try:
         resp = requests.get(YILKARLAS_XML_URL, timeout=40)
         resp.raise_for_status()
         root = ET.fromstring(resp.content)
     except requests.RequestException as e:
-        print(f"[Yılkarlas] Bağlantı hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("Bağlantı hatası") from e
     except ET.ParseError as e:
-        print(f"[Yılkarlas] XML parse hatası: {e}")
-        return cache.get(CACHE_KEY_STALE) or []
+        raise ToptanciAramaHatasi("XML parse hatası") from e
 
     urunler = []
 
