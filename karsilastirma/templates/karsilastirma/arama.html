@@ -632,33 +632,26 @@
     letter-spacing: 0.12em;
     margin-bottom: 1.75rem;
   }
-  .carousel-track {
-    display: flex;
-    align-items: center;
-    gap: 5rem;
-    width: max-content;
-    animation: marquee 20s linear infinite;
+  .partner-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 1rem;
+    padding: 0 1rem;
   }
-  .carousel-track:hover { animation-play-state: paused; }
-  .carousel-track a {
-    display: block;
-    flex-shrink: 0;
-    text-decoration: none;
-    opacity: 0.45;
-    filter: grayscale(1);
-    transition: opacity .3s, filter .3s;
+  .partner-grid a {
+    display: grid;
+    place-items: center;
+    min-height: 64px;
+    padding: .5rem;
+    background: white;
+    border-radius: 8px;
+    color: var(--slate-900);
   }
-  .carousel-track a:hover { opacity: 1; filter: grayscale(0); }
-  .carousel-track img {
-    height: 38px;
-    width: auto;
-    max-width: 160px;
+  .partner-grid img {
+    width: 100%;
+    max-width: 140px;
+    height: 44px;
     object-fit: contain;
-    display: block;
-  }
-  @keyframes marquee {
-    from { transform: translateX(0); }
-    to   { transform: translateX(-50%); }
   }
 
   @media (max-width: 768px) {
@@ -849,15 +842,16 @@
   </div>
   {% endif %}
 
-  <!-- İŞ ORTAKLARIMIZ KALDIRILDI -->
-  <div class="partners-section" style="display:none">
+  {% if request.user.is_staff %}
+  <div class="partners-section">
     <div class="partners-title">İş Ortaklarımız</div>
-    <div class="carousel-track">
+    <div class="partner-grid">
       {% for isim, bilgi in b2b_linkler.items %}
-        <a href="{{ bilgi.url }}" target="_blank" rel="noopener">{% if bilgi.logo %}<img src="{% static 'karsilastirma/' %}{{ bilgi.logo }}" alt="{{ isim }}">{% else %}{{ isim }}{% endif %}</a>
+        <a href="{{ bilgi.url }}" target="_blank" rel="noopener">{% if bilgi.logo %}<img src="{% static 'karsilastirma/'|add:bilgi.logo %}" alt="{{ isim }}">{% else %}{{ isim }}{% endif %}</a>
       {% endfor %}
     </div>
   </div>
+  {% endif %}
 
 </main>
 
